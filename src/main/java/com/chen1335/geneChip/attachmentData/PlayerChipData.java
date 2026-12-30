@@ -247,14 +247,23 @@ public class PlayerChipData implements INBTSerializable<CompoundTag> {
     }
 
     public void tick(Player entity) {
+        if (entity.isDeadOrDying()) {
+            return;
+        }
         coolDownInfos.tick();
         slotInfos.tick(entity);
-        int value = (int) entity.getAttributeValue(GCAttributes.MAX_CHIP_SLOT);
+        // 槽位数量只以服务端属性为准；客户端只展示服务端同步下来的结果，
+        // 避免客户端属性同步的短暂低值触发破坏性 resizeSlots 删掉本地槽位。
+        if (!(entity instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        int value = (int) serverPlayer.getAttributeValue(GCAttributes.MAX_CHIP_SLOT);
         if (maxChipSlots != value) {
             maxChipSlots = value;
-            resizeSlots(entity);
+            resizeSlots(serverPlayer);
+            // 服务端槽位数量变化后主动同步客户，客户端不再自行 resizeSlots
+            syncToClient(serverPlayer);
         }
-
     }
 
     public void resizeSlots(Player entity) {

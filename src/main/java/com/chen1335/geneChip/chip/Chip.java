@@ -212,6 +212,21 @@ public abstract class Chip {
 
     }
 
+    /**
+     * 返回需要跨登录保留的运行时状态（例如充能层数）；默认不保存。
+     * 由 {@link ChipStateManager} 在登出 / 停服 / 状态变化时调用。
+     */
+    public net.minecraft.nbt.CompoundTag savePersistentState(Player player, ChipInstance<?> instance) {
+        return null;
+    }
+
+    /**
+     * 登录后恢复 {@link #savePersistentState} 保存的内容。
+     * 此时芯片的 {@code onEquipped} 已经执行，需要自行把状态写回运行时数据并重新应用属性修饰符。
+     */
+    public void loadPersistentState(Player player, ChipInstance<?> instance, net.minecraft.nbt.CompoundTag state) {
+    }
+
     public void tick(Player player, ChipInstance<?> instance) {
     }
 

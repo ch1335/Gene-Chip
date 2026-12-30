@@ -8,6 +8,7 @@ import com.chen1335.geneChip.attachmentData.PlayerRunTimeData;
 import com.chen1335.geneChip.chip.Chip;
 import com.chen1335.geneChip.chip.ChipInstance;
 import com.chen1335.geneChip.chip.ChipSlot;
+import com.chen1335.geneChip.chip.ChipStateManager;
 import com.chen1335.geneChip.client.GeneChipClient;
 import com.immunity.util.ImmunityServerUtil;
 import io.netty.util.collection.IntObjectMap;
@@ -105,21 +106,43 @@ public class GeneChipAPI {
         if (optional.isPresent()) {
             ChipInstance<?> instance = optional.get();
             if (!currentSlots.containsKey(instance.getChip())) {
+                Chip removedChip = null;
                 if (slot.index() < slots.size()) {
                     ChipSlot oldSlot = slots.get(slot.index());
-                    oldSlot.instance().ifPresent(oldInstance -> oldInstance.getChip().onUnEquipped(player, oldInstance));
+                    if (oldSlot.instance().isPresent()) {
+                        ChipInstance<?> oldInstance = oldSlot.instance().get();
+                        oldInstance.getChip().onUnEquipped(player, oldInstance);
+                        removedChip = oldInstance.getChip();
+                    }
                     slots.put(slot.index(), slot);
                     instance.getChip().onEquipped(player, instance);
                 }
                 data.getSlotInfos().bakeCurrent();
+                clearUnequippedState(player, removedChip);
             }
         } else {
+            Chip removedChip = null;
             if (slot.index() < slots.size()) {
                 ChipSlot oldSlot = slots.get(slot.index());
-                oldSlot.instance().ifPresent(oldInstance -> oldInstance.getChip().onUnEquipped(player, oldInstance));
+                if (oldSlot.instance().isPresent()) {
+                    ChipInstance<?> oldInstance = oldSlot.instance().get();
+                    oldInstance.getChip().onUnEquipped(player, oldInstance);
+                    removedChip = oldInstance.getChip();
+                }
                 slots.put(slot.index(), slot);
             }
             data.getSlotInfos().bakeCurrent();
+            clearUnequippedState(player, removedChip);
+        }
+    }
+
+    /** 芯片槽位被真正卸下（不是登出）时清空它的跨登录状态。 */
+    private static void clearUnequippedState(Player player, Chip removedChip) {
+        if (removedChip == null) {
+            return;
+        }
+        if (!getPlayerChipData(player).getSlotInfos().getCurrent().containsKey(removedChip)) {
+            ChipStateManager.clearChip(player, removedChip);
         }
     }
 
